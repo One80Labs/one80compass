@@ -400,7 +400,7 @@ export function decisionRegisterBody(decision: IngestDecision): string {
     ["Raised by", decision.raisedBy],
     ["Raised on", decision.raisedOn],
     ["Assignees", joinList(decision.assigneeIds)],
-    ["Needed from", decision.neededFrom],
+    ["Assignees outside Compass", decision.neededFrom],
     ["Target date", decision.targetDate],
     ["Affects", joinList(decision.affects)],
     ["Blocks work", decision.blocksWork ? "yes" : "no"],

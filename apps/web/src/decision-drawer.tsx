@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { DECISION_AFFECTS, type DecisionAffect, type DecisionRecord, type DecisionSource } from "../../../packages/domain/src/decisions";
+import { DECISION_AFFECTS, outsideAssigneeNames, type DecisionAffect, type DecisionRecord, type DecisionSource } from "../../../packages/domain/src/decisions";
 import { EditDrawer, formatWhen } from "./ui";
 
 /**
  * One Decision Register panel for add, edit, and history.
- * Promoting a question keeps this record: the parent calls onSave with the same decision id.
+ * Kind can move from question to decision and back on this same record.
+ * Compass members are stored in assigneeIds. Names of people without a Compass account are stored one per line in neededFrom, and both appear under Assignees.
  */
 
 export type DecisionDraft = {
@@ -100,6 +101,7 @@ export function DecisionDrawer(props: {
   const [archiveReason, setArchiveReason] = useState(record?.archiveReason ?? "");
   const [duplicateOfId, setDuplicateOfId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [outsideName, setOutsideName] = useState("");
   const [pending, setPending] = useState<null | "save" | "comment" | "duplicate" | "archive">(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -121,13 +123,16 @@ export function DecisionDrawer(props: {
     setCommentBody("");
     setArchiveReason(record?.archiveReason ?? "");
     setDuplicateOfId("");
+    setOutsideName("");
     setError(null);
     setPending(null);
   }
 
   const locked = !canWrite;
   const busy = pending !== null;
-  const people = ensurePeople(members, [currentUserId, draft.raisedBy, draft.decidedBy ?? "", ...draft.assigneeIds]);
+  const people = ensurePeople(members, [currentUserId, draft.raisedBy, draft.decidedBy ?? ""]);
+  const assigneePeople = ensurePeople(members, draft.assigneeIds);
+  const outsideNames = outsideAssigneeNames(draft.neededFrom);
   const workItems = ensureIssues(issues, draft.issueId);
   const files = ensureDocuments(documents, draft.source?.documentId ?? null);
   const source = draft.source ?? emptySource();
@@ -143,14 +148,19 @@ export function DecisionDrawer(props: {
     setDraft((current) => ({ ...current, source: { ...(current.source ?? emptySource()), ...partial } }));
   }
 
-  // Promoting a question sets kind to decision on this same record.
-  // The parent calls onSave with the same decision id, so the row is updated in place.
+  // Kind stays on this record. The parent calls onSave with the same decision id.
   function changeKind(kind: "question" | "decision") {
     setDraft((current) => ({
       ...current,
       kind,
       decisionType: kind === "decision" ? current.decisionType : null,
     }));
+  }
+
+  function addOutsideName() {
+    const next = withOutsideName(draft.neededFrom, outsideName);
+    if (next !== draft.neededFrom) patch({ neededFrom: next });
+    setOutsideName("");
   }
 
   async function onSubmit(event: FormEvent) {
@@ -164,7 +174,7 @@ export function DecisionDrawer(props: {
       setError("Statement is required.");
       return;
     }
-    const next = toSave(draft);
+    const next = toSave({ ...draft, neededFrom: withOutsideName(draft.neededFrom, outsideName) });
     setPending("save");
     setError(null);
     try {
@@ -240,8 +250,8 @@ export function DecisionDrawer(props: {
         )}
         <label>
           Kind
-          <select className="field" value={draft.kind} disabled={locked || record?.kind === "decision"} onChange={(event) => changeKind(event.target.value === "decision" ? "decision" : "question")}>
-            {record?.kind !== "decision" && <option value="question">Question</option>}
+          <select className="field" value={draft.kind} disabled={locked} onChange={(event) => changeKind(event.target.value === "decision" ? "decision" : "question")}>
+            <option value="question">Question</option>
             <option value="decision">Decision</option>
           </select>
         </label>
@@ -271,8 +281,10 @@ export function DecisionDrawer(props: {
         </label>
         <fieldset className="choice-list">
           <legend>Assignees</legend>
-          {people.length === 0 && <span className="muted small">No project members yet.</span>}
-          {people.map((person) => (
+          {assigneePeople.length === 0 && outsideNames.length === 0 && (
+            <span className="muted small">No Compass members on this project. Add a name below.</span>
+          )}
+          {assigneePeople.map((person) => (
             <label key={person.id}>
               <input
                 type="checkbox"
@@ -283,11 +295,34 @@ export function DecisionDrawer(props: {
               {personLabel(person)}
             </label>
           ))}
+          {outsideNames.map((name) => (
+            <div key={name} className="link-row pair">
+              <span>{name}</span>
+              <button type="button" className="btn" disabled={locked} onClick={() => patch({ neededFrom: withoutOutsideName(draft.neededFrom, name) })}>
+                Remove
+              </button>
+            </div>
+          ))}
+          {!locked && (
+            <div className="link-row pair">
+              <input
+                className="field"
+                aria-label="Add an assignee who is not a Compass member"
+                placeholder="Name of someone outside Compass"
+                value={outsideName}
+                onChange={(event) => setOutsideName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  addOutsideName();
+                }}
+              />
+              <button type="button" className="btn" disabled={!outsideName.trim()} onClick={addOutsideName}>
+                Add
+              </button>
+            </div>
+          )}
         </fieldset>
-        <label>
-          Needed from
-          <input className="field" value={draft.neededFrom} readOnly={locked} onChange={(event) => patch({ neededFrom: event.target.value })} />
-        </label>
         <label>
           Target date
           <input className="field" type="date" value={draft.targetDate ?? ""} disabled={locked} onChange={(event) => patch({ targetDate: event.target.value || null })} />
@@ -597,6 +632,20 @@ function toSave(draft: DecisionDraft): DecisionDraft {
     decidedBy: blank(draft.decidedBy),
     decidedOn: blank(draft.decidedOn),
   };
+}
+
+function withOutsideName(neededFrom: string, name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return neededFrom;
+  const names = outsideAssigneeNames(neededFrom);
+  if (names.some((item) => item.toLocaleLowerCase() === trimmed.toLocaleLowerCase())) return neededFrom;
+  return [...names, trimmed].join("\n");
+}
+
+function withoutOutsideName(neededFrom: string, name: string): string {
+  return outsideAssigneeNames(neededFrom)
+    .filter((item) => item !== name)
+    .join("\n");
 }
 
 function toggleId(values: string[], id: string, on: boolean): string[] {

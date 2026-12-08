@@ -2,6 +2,7 @@ import { canAccessProject, canWriteProject, isPlatformAdmin, type Principal } fr
 import {
   DECISION_AFFECTS,
   isIsoDate,
+  outsideAssigneeNames,
   type DecisionAffect,
   type DecisionComment,
   type DecisionHistoryEvent,
@@ -60,7 +61,7 @@ const AFFECTS = new Set<DecisionAffect>(DECISION_AFFECTS);
 const SOURCE_KINDS = new Set<DecisionSourceKind>(["manual", "document", "email", "transcript", "teams"]);
 const TEXT_KEYS = [
   ["raisedBy", "Raised by"],
-  ["neededFrom", "Needed from"],
+  ["neededFrom", "Assignees"],
   ["answer", "Answer"],
   ["outcome", "Outcome"],
   ["rationale", "Rationale"],
@@ -136,11 +137,7 @@ async function patchDecision(ctx: DecisionCtx, projectId: string, decisionId: st
   if (!collected.ok) return validation(ctx.correlationId, collected.message);
   const { fields, decisionType: sentType } = collected.value;
   const nextKind = fields.kind ?? existing.kind;
-  // One row for the life of the item. Promoting keeps this id and records becameDecision.
-  // A decision cannot go back to a question.
-  if (existing.kind === "decision" && nextKind === "question") {
-    return validation(ctx.correlationId, "A decision cannot become a question.");
-  }
+  // One row for the life of the item. Kind can move either way and keeps this id.
   const decisionType = resolveDecisionType(nextKind, sentType, existing.decisionType);
   if (decisionType === "invalid") return validation(ctx.correlationId, "decisionType must be type1 or type2.");
   const at = ctx.deps.now().toISOString();
@@ -560,18 +557,25 @@ function applyPatch(
 
 /**
  * History field names are not always the record names.
- * Assignee ids are joined with a comma. The work-item link is field "workItem".
- * Question → decision is "becameDecision", not "kind", and keeps the same id.
+ * Assignee ids and names of people outside Compass are joined with a comma. The work-item link is field "workItem".
+ * Question → decision is "becameDecision". Decision → question is "kind". The row id stays.
  * Status changes from resolve, duplicate, and archive all go through here.
  */
+function assigneeSnapshot(record: DecisionRecord): string {
+  return [...record.assigneeIds, ...outsideAssigneeNames(record.neededFrom)].join(",");
+}
+
 function historyFor(before: DecisionRecord, after: DecisionRecord, at: string, by: string): DecisionHistoryEvent[] {
   const events: DecisionHistoryEvent[] = [];
   if (before.status !== after.status) events.push({ field: "status", from: before.status, to: after.status, at, by });
   if (before.kind === "question" && after.kind === "decision") {
     events.push({ field: "becameDecision", from: "question", to: "decision", at, by });
   }
-  const fromAssignees = before.assigneeIds.join(",");
-  const toAssignees = after.assigneeIds.join(",");
+  if (before.kind === "decision" && after.kind === "question") {
+    events.push({ field: "kind", from: "decision", to: "question", at, by });
+  }
+  const fromAssignees = assigneeSnapshot(before);
+  const toAssignees = assigneeSnapshot(after);
   if (fromAssignees !== toAssignees) events.push({ field: "assignee", from: fromAssignees, to: toAssignees, at, by });
   if (before.targetDate !== after.targetDate) events.push({ field: "targetDate", from: before.targetDate, to: after.targetDate, at, by });
   if (before.outcome !== after.outcome) events.push({ field: "outcome", from: before.outcome, to: after.outcome, at, by });

@@ -101,6 +101,14 @@ export function isIsoDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
+/** Assignees who are not Compass members. One name per line in `neededFrom`. */
+export function outsideAssigneeNames(value: string): string[] {
+  return value
+    .split(/\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
 export function decisionAffectsFromStore(value: unknown): DecisionAffect[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is DecisionAffect => typeof item === "string" && AFFECTS.has(item as DecisionAffect));

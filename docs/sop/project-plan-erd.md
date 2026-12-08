@@ -276,7 +276,7 @@ One DynamoDB item is either a **question** or the **decision** that question bec
 | `statement` | string | The question or decision statement |
 | `raisedBy`, `raisedOn` | string / YYYY-MM-DD | Who raised it and when |
 | `assigneeIds` | string[] | Project members |
-| `neededFrom` | string | Free text |
+| `neededFrom` | string | Assignees who are not Compass members. One name per line. Shown in the Assignees field with member checkboxes. |
 | `targetDate` | YYYY-MM-DD \| null | Answer or decide by |
 | `affects` | string[] | requirements, direction, timeline, functionality, resources |
 | `blocksWork` | boolean | Blocks the linked work item |

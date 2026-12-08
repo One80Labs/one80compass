@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decisionCounts, decisionFromStore, decisionIsBlocking, decisionIsOverdue, type DecisionRecord } from "./decisions";
+import { decisionCounts, decisionFromStore, decisionIsBlocking, decisionIsOverdue, outsideAssigneeNames, type DecisionRecord } from "./decisions";
 
 function row(overrides: Partial<DecisionRecord> = {}): DecisionRecord {
   return {
@@ -51,6 +51,12 @@ describe("decision register", () => {
     expect(decisionCounts(records, "2026-10-29")).toEqual({ outstanding: 2, overdue: 1, blocking: 1 });
     expect(decisionIsOverdue(records[0], "2026-10-29")).toBe(true);
     expect(decisionIsBlocking(records[1])).toBe(false);
+  });
+
+  it("reads outside assignee names one per line", () => {
+    expect(outsideAssigneeNames("Executive sponsors\n\nAmur IT")).toEqual(["Executive sponsors", "Amur IT"]);
+    expect(outsideAssigneeNames("  Team leaders  ")).toEqual(["Team leaders"]);
+    expect(outsideAssigneeNames("")).toEqual([]);
   });
 
   it("drops a decision type stored on a question", () => {

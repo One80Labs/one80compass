@@ -330,7 +330,7 @@ describe("ingestProgram", () => {
         "Raised by: ada",
         "Raised on: 2026-10-01",
         "Assignees: U_ada, U_bob",
-        "Needed from: platform",
+        "Assignees outside Compass: platform",
         "Target date: 2026-10-15",
         "Affects: timeline, resources",
         "Blocks work: yes",

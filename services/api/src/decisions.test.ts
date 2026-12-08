@@ -203,7 +203,7 @@ describe("decision register API", () => {
     ]);
   });
 
-  it("refuses to turn a decision back into a question", async () => {
+  it("turns a decision back into a question on the same row", async () => {
     const { send } = harness();
     const created = await send("contributor", "POST", "/projects/proj-1/decisions", {
       statement: "Use vendor A",
@@ -213,14 +213,12 @@ describe("decision register API", () => {
     expect(decisionFrom(created)).toMatchObject({ kind: "decision", decisionType: "type1", history: [] });
 
     const flipped = await send("contributor", "PATCH", "/projects/proj-1/decisions/id-1", { kind: "question" });
-    expect(flipped.statusCode).toBe(400);
-    expect(JSON.parse(flipped.body).code).toBe("VALIDATION");
-
-    const listed = decisionsFrom(await send("contributor", "GET", "/projects/proj-1/decisions"));
-    expect(listed).toHaveLength(1);
-    expect(listed[0].kind).toBe("decision");
-    expect(listed[0].decisionType).toBe("type1");
-    expect(listed[0].history).toEqual([]);
+    expect(flipped.statusCode).toBe(200);
+    const question = decisionFrom(flipped);
+    expect(question.decisionId).toBe("id-1");
+    expect(question.kind).toBe("question");
+    expect(question.decisionType).toBeNull();
+    expect(question.history).toEqual([{ field: "kind", from: "decision", to: "question", at: NOW, by: "user-1" }]);
   });
 
   it("requires a surviving row before marking a duplicate", async () => {

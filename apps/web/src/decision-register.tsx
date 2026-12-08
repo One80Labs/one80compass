@@ -4,6 +4,7 @@ import {
   decisionCounts,
   decisionIsBlocking,
   decisionIsOverdue,
+  outsideAssigneeNames,
   type DecisionKind,
   type DecisionRecord,
   type DecisionStatus,
@@ -155,7 +156,7 @@ export function DecisionRegisterPage({ session }: { session: Session | null }) {
   const rows = decisions.filter((item) => {
     if (statusFilter !== "all" && item.status !== statusFilter) return false;
     if (kindFilter !== "all" && item.kind !== kindFilter) return false;
-    if (assigneeFilter && !item.assigneeIds.includes(assigneeFilter)) return false;
+    if (assigneeFilter && !matchesAssignee(item, assigneeFilter)) return false;
     if (blockingFilter === "blocking" && !decisionIsBlocking(item)) return false;
     if (overdueFilter === "overdue" && !decisionIsOverdue(item, today)) return false;
     return true;
@@ -325,7 +326,7 @@ export function DecisionRegisterPage({ session }: { session: Session | null }) {
                         <td>
                           <Pill tone={statusTone(item.status)}>{statusLabel(item.status)}</Pill>
                         </td>
-                        <td>{assigneeLabel(item.assigneeIds, members)}</td>
+                        <td>{assigneeLabel(item.assigneeIds, members, item.neededFrom)}</td>
                         <td>
                           {item.targetDate ? formatWhen(item.targetDate) : "—"}
                           {decisionIsOverdue(item, today) ? " · Overdue" : ""}
@@ -450,11 +451,25 @@ function membersFromPlan(plan: PlanLookup | null): DrawerMember[] {
   return [...byId.values()];
 }
 
+const OUTSIDE_ASSIGNEE_PREFIX = "name:";
+
+function matchesAssignee(record: DecisionRecord, filter: string): boolean {
+  if (filter.startsWith(OUTSIDE_ASSIGNEE_PREFIX)) {
+    const name = filter.slice(OUTSIDE_ASSIGNEE_PREFIX.length);
+    return outsideAssigneeNames(record.neededFrom).includes(name);
+  }
+  return record.assigneeIds.includes(filter);
+}
+
 function assigneeChoices(members: DrawerMember[], records: DecisionRecord[]): DrawerMember[] {
   const byId = new Map(members.map((member) => [member.id, member]));
   for (const record of records) {
     for (const id of record.assigneeIds) {
       if (!byId.has(id)) byId.set(id, { id, name: id });
+    }
+    for (const name of outsideAssigneeNames(record.neededFrom)) {
+      const id = `${OUTSIDE_ASSIGNEE_PREFIX}${name}`;
+      if (!byId.has(id)) byId.set(id, { id, name });
     }
   }
   return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
@@ -472,9 +487,9 @@ function actionKey(projectKey: string | null, keyNumber: number | null | undefin
   return `${projectKey}-${keyNumber}`;
 }
 
-function assigneeLabel(ids: string[], members: DrawerMember[]): string {
-  if (ids.length === 0) return "—";
-  return ids.map((id) => members.find((member) => member.id === id)?.name ?? id).join(", ");
+function assigneeLabel(ids: string[], members: DrawerMember[], neededFrom: string): string {
+  const names = [...ids.map((id) => members.find((member) => member.id === id)?.name ?? id), ...outsideAssigneeNames(neededFrom)];
+  return names.length ? names.join(", ") : "—";
 }
 
 function affectLabel(affects: DecisionRecord["affects"]): string {

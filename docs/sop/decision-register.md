@@ -2,7 +2,7 @@
 
 The **Decision Register** tracks outstanding questions and the decisions those questions become. Each item can stay tied to one Epic, Feature, or Task on the project plan.
 
-A question and the decision it becomes are the same record. Changing **Kind** from Question to Decision keeps that record. It does not create a second row, and it does not create a plan issue.
+A question and a decision are the same record. Changing **Kind** either way keeps that record. It does not create a second row, and it does not create a plan issue.
 
 **Related:** [Plan hierarchy](faq:plan-hierarchy) · [Risk Register](faq:risk-register)
 
@@ -134,7 +134,7 @@ The pencil to the left of the **Work item** name opens that item’s edit drawer
 2. Write the **Statement**. It is required.
 3. Leave **Kind** as Question, or set it to Decision if the choice is already made.
 4. Set **Status** to Outstanding or Resolved.
-5. Set **Raised by**, **Raised on**, **Assignees**, **Needed from**, and **Target date**.
+5. Set **Raised by**, **Raised on**, **Assignees**, and **Target date**. Check Compass members, or add a name for someone who does not have a Compass account.
 6. Check any **Affects** areas that apply.
 7. Check **Blocks the linked work** when this outstanding item is in the way of the plan item.
 8. Choose one **Work item**, or leave **No work item**.
@@ -157,7 +157,18 @@ Dates you type in a date field are stored as a calendar day. The register shows 
 7. Set **Status** to **Resolved** when the decision is made, or leave it **Outstanding** while it is still open.
 8. Save.
 
-Kind stays Decision after you save. The same row is updated. A second register item is not created.
+The same row is updated. A second register item is not created.
+
+---
+
+## Turn a decision into a question
+
+1. Open the decision.
+2. Change **Kind** to **Question**.
+3. Decision type is cleared. Outcome and rationale stay on the record.
+4. Save.
+
+The same row is updated.
 
 ---
 
@@ -165,7 +176,7 @@ Kind stays Decision after you save. The same row is updated. A second register i
 
 Contributors can read comments on an open item and add one with **Add comment**.
 
-**History** lists changes to status, kind, assignee, target date, outcome, rationale, the work-item link, and the moment a question became a decision. Each line names who changed it and when.
+**History** lists changes to status, kind, assignee, target date, outcome, rationale, the work-item link, and each time Kind moves between question and decision. Each line names who changed it and when.
 
 ---
 
@@ -225,7 +236,7 @@ From the register, the pencil beside the **Work item** name opens this same plan
 | Cannot archive | Ask an administrator, and include the reason you want recorded |
 | Waited for an email when a target date passed | Check the register. Overdue items are marked there |
 | Changed filters and the list looked empty | Set **Status** back to **Outstanding**, or choose **All statuses** |
-| Tried to turn a decision back into a question | Kind stays Decision after the change. Add a new question if you need one |
+| Kind will not switch | You need contributor access. Viewers can open a row and read it |
 
 ---
 
@@ -235,3 +246,4 @@ From the register, the pencil beside the **Work item** name opens this same plan
 | --- | --- |
 | 2026-10-29 | Initial beginner guide for the Decision Register |
 | 2026-10-29 | Filters, work-item pencil, comments, history, and the plan edit drawer |
+| 12-01-2026 | Assignees include people outside Compass. Kind can change from decision to question and back |

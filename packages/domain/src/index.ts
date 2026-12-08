@@ -23,6 +23,7 @@ export {
   decisionFromStore,
   decisionIsBlocking,
   decisionIsOverdue,
+  outsideAssigneeNames,
 } from "./decisions";
 
 export {
